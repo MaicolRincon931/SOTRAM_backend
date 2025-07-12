@@ -12,10 +12,10 @@ export const connectDB = async () => {
         const url = `${connection.connection.host}:${connection.connection.port}`
 
         console.log(colors.cyan.bold(`Mongo DB conectado en: ${url}`))
-    }catch(error){
-        
-        //console.log(error.message)
-        console.log(colors.red. bold('Error al conectar Mongo DB'))
-        exit(1)
-    }
+    }catch (error: any) {
+    console.log(colors.red.bold('❌ Error al conectar Mongo DB:'))
+    console.error(error.message) // muestra el mensaje real
+    exit(1)
+}
+
 }
