@@ -10,7 +10,6 @@ import rutaRoutes from './routes/rutaRoutes'
 import morgan from 'morgan'
 import path from 'path';
 import bancoImagenesRoutes from './routes/bancoImagenesRoutes';
-import { sessionMiddleware } from './config/session';
 import empresaRoutes from './routes/empresaRoutes'
 import solicitudTrabajoRoutes from './routes/solicitudTrabajoRoutes';
 
@@ -19,6 +18,7 @@ dotenv.config();
 connectDB();
 const app = express();
 
+
 // 1. CORS primero
 app.use(cors(corsConfig));
 
@@ -26,8 +26,6 @@ app.use(cors(corsConfig));
 app.use(morgan('dev'));
 app.use(express.json()); // ⬅️ Este debe ir antes que la sesión
 
-// 3. Sesión después de express.json
-app.use(sessionMiddleware());
 
 // 4. Archivos estáticos
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));

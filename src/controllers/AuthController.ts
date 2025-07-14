@@ -1,6 +1,7 @@
   
 import type { Request, Response } from "express"
 import User from "../models/User"
+import { generateJWT } from "../utils/jwt"
 
 
 export class AuthController {
@@ -27,42 +28,22 @@ export class AuthController {
             if (user.password !== password) {
                 return res.status(401).json({ error: 'Contraseña incorrecta' });
             }
-            // Guardar usuario en sesión
-            if (req.session) {
-                req.session.user = {
-                    id: user._id.toString(),
-                    email: user.email,
-                    nombre: user.nombre,
-                };
-            }
-            return res.json({
-                message: 'Inicio de sesión exitoso',
-                user: {
-                    id: user._id,
-                    email: user.email,
-                    nombre: user.nombre,
-                },
-            });
+            const token = generateJWT({ id: user._id });
+            res.json({ token });
+          
         } catch (error) {
             console.error(error);
             return res.status(500).json({ error: 'Hubo un error en el servidor' });
         }
     };
 
-    static logout = (req: Request, res: Response) => {
-        if (req.session) {
-            req.session.destroy(() => {
-                res.clearCookie('connect.sid');
-                res.json({ message: 'Sesión cerrada' });
-            });
-        } else {
-            res.json({ message: 'Sesión cerrada' });
-        }
+    static logout = (_req: Request, res: Response) => {
+        // Solo frontend debe borrar el token, aquí solo respondemos OK
+        res.json({ message: 'Sesión cerrada' });
     };
+
     static check = (req: Request, res: Response) => {
-        if (req.session && req.session.user) {
-            return res.json({ logged: true, user: req.session.user });
-        }
-        return res.status(401).json({ logged: false });
+        // Si el frontend tiene token válido, puede hacer un endpoint protegido para verificar
+        res.json({ logged: true });
     }
 }
