@@ -11,35 +11,35 @@ import morgan from 'morgan'
 import path from 'path';
 import bancoImagenesRoutes from './routes/bancoImagenesRoutes';
 import { sessionMiddleware } from './config/session';
+import empresaRoutes from './routes/empresaRoutes'
+import solicitudTrabajoRoutes from './routes/solicitudTrabajoRoutes';
 
-dotenv.config()
+// ⬆️ Setup inicial
+dotenv.config();
+connectDB();
+const app = express();
 
-//Conectarse a la base de datos
-connectDB()
+// 1. CORS primero
+app.use(cors(corsConfig));
 
-//Instancia de express para el backend
-const app = express()
+// 2. Middlewares básicos
+app.use(morgan('dev'));
+app.use(express.json()); // ⬅️ Este debe ir antes que la sesión
 
-app.use(cors(corsConfig))
+// 3. Sesión después de express.json
 app.use(sessionMiddleware());
 
+// 4. Archivos estáticos
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// 5. Rutas
 app.use('/api/banco-imagenes', bancoImagenesRoutes);
-
-//login 
-app.use(morgan('dev'))
-//Para que lea los valores del body de tipo JSON
-app.use(express.json())
-
-//Routes
-import empresaRoutes from './routes/empresaRoutes'
-app.use('/api/empresa', empresaRoutes)
-app.use('/api/trabajo', trabajoRoutes)
-app.use('/api/rutas', rutaRoutes)
-
-import solicitudTrabajoRoutes from './routes/solicitudTrabajoRoutes';
+app.use('/api/empresa', empresaRoutes);
+app.use('/api/trabajo', trabajoRoutes);
+app.use('/api/rutas', rutaRoutes);
 app.use('/api/solicitud-trabajo', solicitudTrabajoRoutes);
-app.use('/api/pqrs', pqrsRoutes)
-app.use('/api/auth', authRouter)
+app.use('/api/pqrs', pqrsRoutes);
+app.use('/api/auth', authRouter);
+
 
 export default app
