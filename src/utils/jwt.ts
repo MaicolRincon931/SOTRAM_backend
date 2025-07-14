@@ -1,15 +1,16 @@
-import jwt from 'jsonwebtoken'
-import { Types } from 'mongoose'
+// En tu archivo utils/jwt.ts
+import jwt from 'jsonwebtoken';
+import { ObjectId } from 'mongodb';
 
-type UserPayload = {
-    id: Types.ObjectId
+interface JWTPayload {
+    id: string | ObjectId;
 }
 
-export const generateJWT = (payload: UserPayload) => {
-    
-    const token = jwt.sign(payload, process.env.JWT_SECRET,{
-        expiresIn: '30m'
-    })
-
-    return token
-}
+export const generateJWT = (payload: JWTPayload) => {
+    const token = jwt.sign(
+        { id: payload.id.toString() }, // Convertir a string aquí
+        process.env.JWT_SECRET || 'tu-secret-key',
+        { expiresIn: '50m' }
+    );
+    return token;
+};
