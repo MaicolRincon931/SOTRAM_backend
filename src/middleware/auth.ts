@@ -12,7 +12,7 @@ declare global {
 
 export const authenticate = async (req: Request, res: Response, next: NextFunction) => {
     
-    console.log('🔐 HEADER RECIBIDO:', req.headers.authorization);
+
 
     const bearer = req.headers.authorization;
     if (!bearer || !bearer.startsWith('Bearer ')) {
