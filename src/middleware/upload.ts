@@ -1,5 +1,28 @@
 import multer from 'multer';
-import { storageLogo } from '../config/cloudinary';
+import { storageLogo, storagePQRS } from '../config/cloudinary';
+// Multer para PQRS: permite imágenes y PDFs
+const uploadPQRS = multer({
+    storage: storagePQRS,
+    limits: {
+        fileSize: 5 * 1024 * 1024, // 5MB máximo
+        files: 1
+    },
+    fileFilter: (req, file, cb) => {
+        const allowedTypes = [
+            'image/jpeg',
+            'image/jpg',
+            'image/png',
+            'image/svg+xml',
+            'image/webp',
+            'application/pdf'
+        ];
+        if (allowedTypes.includes(file.mimetype)) {
+            cb(null, true);
+        } else {
+            cb(new Error('Solo se permiten imágenes (JPEG, PNG, SVG, WebP) o PDF.'));
+        }
+    }
+});
 
 // Configuración de multer para logos
 const upload = multer({
@@ -68,4 +91,4 @@ const uploadWithErrorHandling = (req: any, res: any, next: any) => {
 
 // Exportar ambos: la instancia de multer y el middleware con manejo de errores
 export default upload; // Para usar .single(), .array(), etc.
-export { uploadWithErrorHandling }; // Para usar como middleware con manejo de errores
+export { uploadWithErrorHandling, uploadPQRS }; // Para usar como middleware con manejo de errores y para PQRS

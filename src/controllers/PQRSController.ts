@@ -1,4 +1,5 @@
 import { Request, Response } from "express";
+import axios from "axios";
 import PQRS from "../models/Pqrs";
 import { transport } from "../config/nodemailer";
 
@@ -17,7 +18,8 @@ export const createPQRS = async (req: MulterRequest, res: Response) => {
 
   try {
     const { tipo, nombre, correo, numero, asunto, descripcion } = req.body;
-    const archivo = req.file ? req.file.filename : undefined;
+    const archivo = req.file ? req.file.originalname : undefined;
+    const archivoUrl = req.file ? req.file.path : undefined;
 
     const nuevaPQRS = new PQRS({
       tipo,
@@ -26,7 +28,7 @@ export const createPQRS = async (req: MulterRequest, res: Response) => {
       numero,
       asunto,
       descripcion,
-      archivo,
+      archivo: archivoUrl, // Guarda la URL de Cloudinary
     });
 
    const htmlContent = `
@@ -67,19 +69,24 @@ export const createPQRS = async (req: MulterRequest, res: Response) => {
 
 
     // Enviar correo
+    let attachments = [];
+    if (archivo && archivoUrl) {
+      try {
+        const response = await axios.get(archivoUrl, { responseType: 'arraybuffer' });
+        attachments.push({
+          filename: archivo,
+          content: Buffer.from(response.data, 'binary'),
+        });
+      } catch (err) {
+        console.error('Error descargando archivo de Cloudinary:', err);
+      }
+    }
     const info = await transport.sendMail({
       from: 'maicol.antonio@sotramsa.com',
       to: process.env.PQRS,
       subject: `PQRS - ${asunto}`,
       html: htmlContent,
-      attachments: archivo
-        ? [
-            {
-              filename: archivo,
-              path: `./uploads/${archivo}`, // Ajusta si tu carpeta se encuentra en otro lugar
-            },
-          ]
-        : [],
+      attachments,
     });
     
 

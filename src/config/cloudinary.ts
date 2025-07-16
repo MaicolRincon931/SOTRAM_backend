@@ -1,6 +1,24 @@
+
 import { v2 as cloudinary } from 'cloudinary';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import dotenv from 'dotenv';
+// Storage para PQRS (permite imágenes y PDFs)
+export const storagePQRS = new CloudinaryStorage({
+    cloudinary,
+    params: async (req, file) => {
+        const timestamp = Date.now();
+        const randomString = Math.random().toString(36).substring(2, 8);
+        const originalName = file.originalname.split('.')[0];
+        const fileExtension = file.mimetype.split('/')[1];
+
+        return {
+            folder: 'sotram/pqrs',
+            public_id: `${originalName}_${timestamp}_${randomString}`,
+            format: fileExtension === 'svg+xml' ? 'svg' : fileExtension,
+            resource_type: 'auto' as const,
+        };
+    },
+});
 
 dotenv.config();
 
