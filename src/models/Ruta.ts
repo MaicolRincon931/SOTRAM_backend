@@ -5,7 +5,8 @@ export type RutaType = Document & {
     salida : string,
     destino: string,
     horario: string,
-    tarifa: number
+    tarifa: number,
+    compañia: string,
     activo: boolean
 }
 
@@ -28,6 +29,11 @@ const RutaSchema: Schema = new Schema({
      tarifa : {
         type: Number,
         required: true,
+        trim: false
+    },
+    compañia : {
+        type: String,
+        require: true,
         trim: false
     },
      activo : {

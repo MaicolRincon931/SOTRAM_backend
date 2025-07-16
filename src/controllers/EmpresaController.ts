@@ -49,11 +49,11 @@ export class EmpresaController {
         const { id } = req.params;
 
         try {
-            console.log('🔍 Iniciando actualización de empresa con ID:', id);
+         
             
             let empresaData = await Empresa.findById(id);
             if (!empresaData) {
-                console.log('❌ Empresa no encontrada');
+ 
                 return res.status(404).json({ error: 'Información no encontrada' });
             }
 
@@ -208,7 +208,7 @@ export class EmpresaController {
 
             // Eliminar de la base de datos
             await Empresa.findByIdAndDelete(id);
-            console.log('✅ Empresa eliminada exitosamente');
+       
 
             res.json({ message: 'Información eliminada correctamente' });
 

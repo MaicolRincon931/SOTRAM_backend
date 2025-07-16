@@ -104,19 +104,6 @@ router.delete('/:public_id', async (req, res) => {
   }
 });
 
-// 🔧 Endpoint de prueba para debuggear
-router.post('/test', (req, res) => {
-  console.log('📋 Test endpoint llamado');
-  console.log('Headers:', req.headers);
-  console.log('Body:', req.body);
-  console.log('Files:', req.files);
-  
-  res.json({
-    message: 'Test OK',
-    receivedHeaders: req.headers['content-type'],
-    hasBody: !!req.body,
-    hasFiles: !!req.files
-  });
-});
+
 
 export default router;
