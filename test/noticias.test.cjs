@@ -84,3 +84,66 @@ test('noticias públicas, autorización y limpieza del contenido', async () => {
     cloudinary.uploader.upload_stream = originalUploadStream;
   }
 });
+
+test('el contenido del editor conserva párrafos, títulos y listas', () => {
+  const { cleanContenido } = require('../dist/routes/noticiasRoutes');
+  assert.equal(
+    cleanContenido('<div>Línea 1</div><div><b>Línea</b> 2</div><h2>Título</h2><ol><li>uno</li></ol><script>x</script>'),
+    '<p>Línea 1</p><p><strong>Línea</strong> 2</p><h2>Título</h2><ol><li>uno</li></ol>',
+  );
+  assert.equal(
+    cleanContenido('<a href="https://sotram.co" onclick="x()">enlace</a>'),
+    '<a href="https://sotram.co" target="_blank" rel="noopener noreferrer">enlace</a>',
+  );
+});
+
+test('la validación explica qué dato falta', () => {
+  const { parseNoticia } = require('../dist/routes/noticiasRoutes');
+  const portada = 'https://res.cloudinary.com/demo/image/upload/v1/sotram/noticias/portada.jpg';
+  const valid = { titulo: ' Título ', resumen: 'Resumen', contenido: '<p>Texto</p>', portada, fotos: [], publicada: false };
+  assert.equal(parseNoticia({ ...valid, titulo: '' }).error, 'El título es obligatorio.');
+  assert.equal(parseNoticia({ ...valid, resumen: ' ' }).error, 'El resumen es obligatorio.');
+  assert.equal(parseNoticia({ ...valid, portada: '' }).error, 'Sube una imagen de portada.');
+  assert.equal(parseNoticia({ ...valid, contenido: '<p><br></p>' }).error, 'Escribe el contenido de la noticia.');
+  assert.equal(parseNoticia({ ...valid, fotos: Array(6).fill(portada) }).error, 'La galería admite hasta 5 fotos.');
+  assert.equal(parseNoticia(valid).data.titulo, 'Título');
+});
+
+test('publicar o pasar a borrador y errores internos', async () => {
+  process.env.JWT_SECRET = 'clave-de-prueba-local';
+  const originalFindById = Noticia.findById;
+  const originalUserFindById = User.findById;
+  const originalFind = Noticia.find;
+  const userId = new Types.ObjectId();
+  const saved = [];
+  const doc = { publicada: false, publicadaEn: undefined, save: async () => { saved.push({ publicada: doc.publicada, publicadaEn: doc.publicadaEn }); }, toJSON: () => ({ publicada: doc.publicada, publicadaEn: doc.publicadaEn }) };
+  Noticia.findById = async () => doc;
+  User.findById = () => ({ select: async () => ({ _id: userId }) });
+  Noticia.find = () => { throw new Error('Mongo no disponible'); };
+  const app = express();
+  app.use(express.json());
+  app.use('/api/noticias', noticias);
+  const server = app.listen(0);
+  const base = `http://127.0.0.1:${server.address().port}/api/noticias`;
+  const token = jwt.sign({ id: userId.toString() }, process.env.JWT_SECRET);
+  const patch = body => fetch(`${base}/${new Types.ObjectId()}/estado`, { method: 'PATCH', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const originalError = console.error;
+  console.error = () => {};
+  try {
+    assert.equal((await patch({ publicada: 'si' })).status, 400);
+    assert.equal((await patch({ publicada: true })).status, 200);
+    assert.equal(saved[0].publicada, true);
+    assert.ok(saved[0].publicadaEn);
+    assert.equal((await patch({ publicada: false })).status, 200);
+    assert.equal(saved[1].publicadaEn, undefined);
+    const failed = await fetch(base);
+    assert.equal(failed.status, 500);
+    assert.deepEqual(await failed.json(), { error: 'Error interno al procesar la noticia.' });
+  } finally {
+    console.error = originalError;
+    server.close();
+    Noticia.findById = originalFindById;
+    User.findById = originalUserFindById;
+    Noticia.find = originalFind;
+  }
+});
