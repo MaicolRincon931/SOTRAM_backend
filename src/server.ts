@@ -12,9 +12,11 @@ import path from 'path';
 import bancoImagenesRoutes from './routes/bancoImagenesRoutes';
 import empresaRoutes from './routes/empresaRoutes'
 import solicitudTrabajoRoutes from './routes/solicitudTrabajoRoutes';
+import noticiasRoutes from './routes/noticiasRoutes';
 
 // ⬆️ Setup inicial
 dotenv.config();
+if (!process.env.JWT_SECRET) throw new Error('JWT_SECRET es obligatorio');
 connectDB();
 const app = express();
 
@@ -38,6 +40,7 @@ app.use('/api/rutas', rutaRoutes);
 app.use('/api/solicitud-trabajo', solicitudTrabajoRoutes);
 app.use('/api/pqrs', pqrsRoutes);
 app.use('/api/auth', authRouter);
+app.use('/api/noticias', noticiasRoutes);
 
 
 export default app

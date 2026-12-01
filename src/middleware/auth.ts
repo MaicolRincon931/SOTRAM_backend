@@ -22,7 +22,7 @@ export const authenticate = async (req: Request, res: Response, next: NextFuncti
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET!);
         if (typeof decoded === 'object' && (decoded as any).id) {
-            const user = await User.findById((decoded as any).id).select('_id');
+            const user = await User.findById((decoded as any).id).select('_id nombre');
             if (user) {
                 req.user = user;
                 return next();

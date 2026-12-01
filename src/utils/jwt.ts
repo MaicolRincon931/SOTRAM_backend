@@ -9,7 +9,7 @@ interface JWTPayload {
 export const generateJWT = (payload: JWTPayload) => {
     const token = jwt.sign(
         { id: payload.id.toString() }, // Convertir a string aquí
-        process.env.JWT_SECRET || 'tu-secret-key',
+        process.env.JWT_SECRET!,
         { expiresIn: '50m' }
     );
     return token;
