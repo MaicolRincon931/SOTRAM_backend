@@ -19,6 +19,7 @@ uploads/              # Archivos locales servidos bajo /uploads
 ```
 
 `server.ts` monta `/api/auth`, `/api/empresa`, `/api/rutas`, `/api/trabajo`, `/api/pqrs`, `/api/solicitud-trabajo`, `/api/banco-imagenes` y `/api/noticias`. Noticias permite leer las publicadas sin cuenta; `GET /api/noticias/admin`, `POST /api/noticias`, `PUT /api/noticias/:id`, `DELETE /api/noticias/:id` y `POST /api/noticias/imagenes` requieren token Bearer. La lista pública admite `limit` y `page`. La lectura de rutas y vacantes es pública; sus operaciones de escritura usan autenticación. Consulta `src/routes/` para los métodos y controles concretos. `src/routes/sotramRoutes.ts` existe, pero no está montado en el servidor.
+`DELETE /api/noticias/imagenes` permite retirar imágenes aún no asociadas a una noticia; responde 409 si la imagen sigue en uso.
 
 ## Desarrollo
 

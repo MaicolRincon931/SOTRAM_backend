@@ -25,9 +25,38 @@ router.get('/:id', async (req, res) => {
   const noticia = await Noticia.findOne({ _id: req.params.id, publicada: true }).populate('autor', 'nombre');
   return noticia ? res.json(noticia) : res.status(404).json({ error: 'Noticia no encontrada' });
 });
-router.post('/imagenes', authenticate, upload.array('imagenes', 6), (req, res) => {
-  const files = (req.files as Express.Multer.File[] | undefined) || [];
-  res.json(files.map(file => ({ url: file.path })));
+router.post('/imagenes', authenticate, (req, res) => {
+  upload.array('imagenes', 6)(req, res, error => {
+    if (error) {
+      const message = error instanceof multer.MulterError && error.code === 'LIMIT_FILE_SIZE'
+        ? 'Cada imagen debe pesar 5 MB o menos.'
+        : error instanceof multer.MulterError
+          ? 'Se admiten hasta seis imágenes por envío.'
+          : 'No se pudo subir la imagen. Comprueba Cloudinary e inténtalo de nuevo.';
+      return res.status(error instanceof multer.MulterError ? 400 : 502).json({ error: message });
+    }
+    const files = (req.files as Express.Multer.File[] | undefined) || [];
+    if (!files.length) return res.status(400).json({ error: 'Selecciona imágenes JPG, PNG o WebP.' });
+    return res.json(files.map(file => ({ url: file.path })));
+  });
+});
+router.delete('/imagenes', authenticate, async (req, res) => {
+  const imageUrl = req.body?.url;
+  if (!validImage(imageUrl)) return res.status(400).json({ error: 'Imagen inválida.' });
+  const parsed = new URL(imageUrl);
+  const prefix = `/${cloudinary.config().cloud_name}/image/upload/`;
+  if (!parsed.pathname.startsWith(prefix)) return res.status(400).json({ error: 'Imagen de otra cuenta.' });
+  const path = parsed.pathname.slice(prefix.length).replace(/^v\d+\//, '');
+  const publicId = path.replace(/\.(?:jpg|jpeg|png|webp)$/i, '');
+  if (!/^sotram\/noticias\/[a-z\d_/-]+$/i.test(publicId)) return res.status(400).json({ error: 'Imagen inválida.' });
+  if (await Noticia.exists({ $or: [{ portada: imageUrl }, { fotos: imageUrl }] })) return res.status(409).json({ error: 'La imagen todavía pertenece a una noticia.' });
+  try {
+    const result = await cloudinary.uploader.destroy(publicId);
+    if (result.result !== 'ok' && result.result !== 'not found') return res.status(502).json({ error: 'Cloudinary no pudo eliminar la imagen.' });
+    return res.status(204).end();
+  } catch {
+    return res.status(502).json({ error: 'No se pudo eliminar la imagen de Cloudinary.' });
+  }
 });
 router.post('/', authenticate, async (req, res) => {
   const { titulo, resumen, portada, fotos = [], publicada = false } = req.body;
